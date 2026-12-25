@@ -40,7 +40,7 @@ def fetch_latest_post(channel):
         # Отделяем строку клиентов/подписок, чтобы она не слипалась с предыдущим блоком
         text = re.sub(r'(?m)^([^\n]*\b(?:v2box|v2raytun|Incy)\b[^\n]*)$', r'\n\1\n', text)
 
-        # Убираем пробелы в концах строк и лишние пустые строки
+        # Убираем пробелы в концах строк и лишние пустые строки (максимум одна пустая строка подряд)
         text = re.sub(r'[ \t]+\n', '\n', text)
         text = re.sub(r'\n{3,}', '\n\n', text)
 
@@ -48,19 +48,6 @@ def fetch_latest_post(channel):
     except Exception as e:
         print(f"❌ Ошибка при чтении канала {channel}: {e}")
         return None
-
-def build_wide_html_post(post_text):
-    protocols = ["happ://", "vless://", "vmess://", "trojan://", "ss://", "hysteria2://", "tuic://"]
-    escaped = post_text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-
-    # Делаем более широкий визуальный зазор (около 2-3 строк) перед каждым ключом в HTML
-    for proto in protocols:
-        escaped = re.sub(
-            r'\n\n(' + re.escape(proto) + r')',
-            r'\n\n</pre><div style="height: 28px;"></div><pre style="background-color: #f4f4f4; padding: 15px; border-radius: 5px; white-space: pre-wrap; word-break: break-all; font-family: monospace; margin: 0;">\1',
-            escaped
-        )
-    return escaped
 
 def send_email(subject, plain_body, html_body, bcc_emails, user, password):
     try:
@@ -109,12 +96,12 @@ def main():
             f"{latest_post}"
         )
 
-        wide_html_post = build_wide_html_post(latest_post)
+        escaped_post = latest_post.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
         html_text = f"""
         <html>
         <body style="font-family: Arial, sans-serif;">
             <p><b>Новый пост из канала @{CHANNEL_NAME} ({now_msk} МСК):</b></p>
-            <pre style="background-color: #f4f4f4; padding: 15px; border-radius: 5px; white-space: pre-wrap; word-break: break-all; font-family: monospace; margin: 0;">{wide_html_post}</pre>
+            <pre style="background-color: #f4f4f4; padding: 15px; border-radius: 5px; white-space: pre-wrap; word-break: break-all; font-family: monospace;">{escaped_post}</pre>
         </body>
         </html>
         """
